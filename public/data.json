@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T12:16:50.135Z",
+  "generatedAt": "2026-11-29T20:45:17.713Z",
   "rows": [
     {
       "srNo": null,
@@ -21914,11 +21914,11 @@
       "variant": "S",
       "colour": "CAFE WHITE",
       "intColour": "BEIGE",
-      "tlName": null,
-      "soName": null,
-      "customerName": null,
+      "tlName": "Sahil",
+      "soName": "Karan",
+      "customerName": "Sunil",
       "ctdmsStatus": "FRESH",
-      "customerStatus": "FREE",
+      "customerStatus": "ALLOCATE",
       "estDeliveryDate": null,
       "ctdmsInvoice": null,
       "dnDate": null,
