@@ -29,6 +29,7 @@ export type ColumnKey = (typeof TABLE_COLUMNS)[number]['key'];
 export interface FilterState {
   ctdmsStatus: Set<string>;
   customerStatus: Set<string>;
+  stockStatus: Set<string>;
   dateRanges: Record<DateField, DateRangeFilter>;
   columnFilters: Partial<Record<ColumnKey, string>>;
   search: string;
@@ -38,6 +39,7 @@ export function makeEmptyFilterState(): FilterState {
   return {
     ctdmsStatus: new Set(),
     customerStatus: new Set(),
+    stockStatus: new Set(),
     dateRanges: {
       invoiceDate: { ...EMPTY_RANGE },
       estDeliveryDate: { ...EMPTY_RANGE },
@@ -51,7 +53,7 @@ export function makeEmptyFilterState(): FilterState {
 }
 
 export function isFilterStateEmpty(f: FilterState): boolean {
-  if (f.ctdmsStatus.size > 0 || f.customerStatus.size > 0) return false;
+  if (f.ctdmsStatus.size > 0 || f.customerStatus.size > 0 || f.stockStatus.size > 0) return false;
   if (f.search.trim() !== '') return false;
   if (Object.values(f.columnFilters).some((v) => v && v.trim() !== '')) return false;
   if (Object.values(f.dateRanges).some((r) => r.from || r.to)) return false;
@@ -81,6 +83,8 @@ export interface ApplyFiltersOptions {
   skipCtdmsStatus?: boolean;
   /** Same idea, for the Customer Status KPI row. */
   skipCustomerStatus?: boolean;
+  /** Same idea, for the Stock Status KPI row. */
+  skipStockStatus?: boolean;
   /** Same idea, for a single-select column-filter-backed KPI row (Model, MF. Year). */
   skipColumnKey?: ColumnKey;
 }
@@ -104,6 +108,9 @@ export function applyFilters(
     }
     if (!opts.skipCustomerStatus && filters.customerStatus.size > 0) {
       if (!row.customerStatus || !filters.customerStatus.has(row.customerStatus)) return false;
+    }
+    if (!opts.skipStockStatus && filters.stockStatus.size > 0) {
+      if (!row.stockStatus || !filters.stockStatus.has(row.stockStatus)) return false;
     }
     for (const field of Object.keys(filters.dateRanges) as DateField[]) {
       if (!inRange(row[field], filters.dateRanges[field])) return false;

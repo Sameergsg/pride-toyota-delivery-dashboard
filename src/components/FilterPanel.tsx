@@ -21,6 +21,7 @@ export function FilterPanel({ filters, onChange }: Props) {
     onChange({
       ctdmsStatus: new Set(),
       customerStatus: new Set(),
+      stockStatus: new Set(),
       dateRanges: {
         invoiceDate: { from: null, to: null },
         estDeliveryDate: { from: null, to: null },

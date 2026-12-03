@@ -17,6 +17,7 @@ const GRAPH_POLL_INTERVAL_MS = 15_000; // direct-from-browser Graph calls — a 
 // actually skip recomputation when nothing relevant changed.
 const SKIP_CTDMS: ApplyFiltersOptions = { skipCtdmsStatus: true };
 const SKIP_CUSTOMER: ApplyFiltersOptions = { skipCustomerStatus: true };
+const SKIP_STOCK: ApplyFiltersOptions = { skipStockStatus: true };
 const SKIP_MODEL: ApplyFiltersOptions = { skipColumnKey: 'model' };
 const SKIP_MFYEAR: ApplyFiltersOptions = { skipColumnKey: 'mfYear' };
 const EMPTY_SET: Set<string> = new Set();
@@ -49,6 +50,7 @@ function PasscodeDashboard() {
     loadSilent,
     toggleCtdmsStatus,
     toggleCustomerStatus,
+    toggleStockStatus,
     toggleModel,
     toggleMfYear,
   } = useDashboardData(fetchDataFile);
@@ -74,6 +76,7 @@ function PasscodeDashboard() {
       onFiltersChange={setFilters}
       onToggleCtdmsStatus={toggleCtdmsStatus}
       onToggleCustomerStatus={toggleCustomerStatus}
+      onToggleStockStatus={toggleStockStatus}
       onToggleModel={toggleModel}
       onToggleMfYear={toggleMfYear}
       now={now}
@@ -96,6 +99,7 @@ function MsalDashboard() {
     loadSilent,
     toggleCtdmsStatus,
     toggleCustomerStatus,
+    toggleStockStatus,
     toggleModel,
     toggleMfYear,
   } = useDashboardData(fetchLiveDataFile);
@@ -134,6 +138,7 @@ function MsalDashboard() {
       onFiltersChange={setFilters}
       onToggleCtdmsStatus={toggleCtdmsStatus}
       onToggleCustomerStatus={toggleCustomerStatus}
+      onToggleStockStatus={toggleStockStatus}
       onToggleModel={toggleModel}
       onToggleMfYear={toggleMfYear}
       now={now}
@@ -208,6 +213,10 @@ function useDashboardData(fetcher: () => ReturnType<typeof fetchDataFile>) {
     setFilters((prev) => ({ ...prev, customerStatus: toggleSetValue(prev.customerStatus, status) }));
   }
 
+  function toggleStockStatus(status: string) {
+    setFilters((prev) => ({ ...prev, stockStatus: toggleSetValue(prev.stockStatus, status) }));
+  }
+
   // Model/MF. Year KPI cards are single-select (like the table's own
   // column-filter dropdowns they share state with, unlike the status
   // rows' multi-select toggle) — clicking the active card clears it,
@@ -231,6 +240,7 @@ function useDashboardData(fetcher: () => ReturnType<typeof fetchDataFile>) {
     loadSilent,
     toggleCtdmsStatus,
     toggleCustomerStatus,
+    toggleStockStatus,
     toggleModel,
     toggleMfYear,
   };
@@ -242,6 +252,7 @@ function Dashboard({
   onFiltersChange,
   onToggleCtdmsStatus,
   onToggleCustomerStatus,
+  onToggleStockStatus,
   onToggleModel,
   onToggleMfYear,
   now,
@@ -255,6 +266,7 @@ function Dashboard({
   onFiltersChange: (f: FilterState) => void;
   onToggleCtdmsStatus: (status: string) => void;
   onToggleCustomerStatus: (status: string) => void;
+  onToggleStockStatus: (status: string) => void;
   onToggleModel: (value: string) => void;
   onToggleMfYear: (value: string) => void;
   now: number;
@@ -298,6 +310,15 @@ function Dashboard({
                 skipOpts={SKIP_CUSTOMER}
                 onToggle={onToggleCustomerStatus}
                 sectionLabel="Customer Status"
+              />
+              <KpiRow
+                rows={state.data.rows}
+                filters={filters}
+                field="stockStatus"
+                selected={filters.stockStatus}
+                skipOpts={SKIP_STOCK}
+                onToggle={onToggleStockStatus}
+                sectionLabel="Stock Status"
               />
               <KpiRow
                 rows={state.data.rows}
