@@ -1,17 +1,20 @@
 import { useMemo, useState } from 'react';
 import type { VehicleRow } from '../types';
 import type { FilterState, SortState } from '../lib/filterLogic';
+import { DEFAULT_LOCATION } from '../config/locations';
 import { TABLE_COLUMNS, applyAllFilters, applySort, distinctValues } from '../lib/filterLogic';
 
 const PAGE_SIZE_OPTIONS = [25, 50, 100, 200];
 
 interface Props {
   allRows: VehicleRow[];
+  /** Show a leading Location column (when more than one location is selected). */
+  showLocation?: boolean;
   filters: FilterState;
   onFiltersChange: (next: FilterState) => void;
 }
 
-export function VehicleTable({ allRows, filters, onFiltersChange }: Props) {
+export function VehicleTable({ allRows, showLocation = false, filters, onFiltersChange }: Props) {
   const [sort, setSort] = useState<SortState>({ key: null, dir: 'asc' });
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
@@ -80,6 +83,11 @@ export function VehicleTable({ allRows, filters, onFiltersChange }: Props) {
         <table className="w-full text-sm border-collapse min-w-[1220px]">
           <thead>
             <tr className="border-b border-border-steel">
+              {showLocation && (
+                <th className="text-left align-top px-3 pt-3 pb-2.5 font-display text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
+                  Location
+                </th>
+              )}
               {TABLE_COLUMNS.map((col) => (
                 <th key={col.key} className="text-left align-top p-0">
                   <button
@@ -105,9 +113,14 @@ export function VehicleTable({ allRows, filters, onFiltersChange }: Props) {
           <tbody>
             {pageRows.map((row, i) => (
               <tr
-                key={`${row.chassis ?? 'row'}-${i}`}
+                key={`${row.location ?? ''}-${row.chassis ?? 'row'}-${i}`}
                 className="border-b border-border-steel/60 hover:bg-toyota-red/5 transition-colors duration-150"
               >
+                {showLocation && (
+                  <td className="px-3 py-2 whitespace-nowrap text-xs font-display font-semibold uppercase tracking-wider text-toyota-red">
+                    {row.location ?? DEFAULT_LOCATION}
+                  </td>
+                )}
                 {TABLE_COLUMNS.map((col) => {
                   const isCode = col.key === 'chassis' || col.key === 'engNo';
                   return (

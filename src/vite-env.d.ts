@@ -12,6 +12,8 @@ interface ImportMetaEnv {
   readonly VITE_AZURE_CLIENT_ID?: string;
   readonly VITE_AZURE_TENANT_ID?: string;
   readonly VITE_SHAREPOINT_SHARE_URL?: string;
+  /** Noida dealership's workbook (Bhiwani's is VITE_SHAREPOINT_SHARE_URL). */
+  readonly VITE_SHAREPOINT_SHARE_URL_NOIDA?: string;
 }
 
 interface ImportMeta {

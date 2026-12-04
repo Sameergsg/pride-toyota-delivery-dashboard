@@ -1,13 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessGate, isUnlocked } from './components/AccessGate';
 import { SignInGate } from './components/SignInGate';
 import { ThemeSwitcher } from './components/ThemeSwitcher';
 import { KpiRow } from './components/KpiRow';
 import { FilterPanel } from './components/FilterPanel';
+import { LocationSwitcher } from './components/LocationSwitcher';
 import { VehicleTable } from './components/VehicleTable';
 import { fetchDataFile, isRealtimeConfigured, type LoadState } from './lib/dataLoader';
 import { fetchLiveDataFile } from './lib/liveGraph';
 import { isMsalConfigured, ensureMsalReady, getActiveAccount, signOut } from './lib/msalAuth';
+import { DEFAULT_LOCATION, DEFAULT_SELECTED_LOCATIONS } from './config/locations';
+import type { VehicleRow } from './types';
 import { makeEmptyFilterState, relativeTime, type ApplyFiltersOptions, type FilterState } from './lib/filterLogic';
 
 const BLOB_POLL_INTERVAL_MS = 5_000; // Azure-Function-backed real-time blob
@@ -21,6 +24,7 @@ const SKIP_STOCK: ApplyFiltersOptions = { skipStockStatus: true };
 const SKIP_MODEL: ApplyFiltersOptions = { skipColumnKey: 'model' };
 const SKIP_MFYEAR: ApplyFiltersOptions = { skipColumnKey: 'mfYear' };
 const EMPTY_SET: Set<string> = new Set();
+const EMPTY_ROWS: VehicleRow[] = [];
 
 export default function App() {
   // Two independent real-time strategies, either of which may be
@@ -53,6 +57,8 @@ function PasscodeDashboard() {
     toggleStockStatus,
     toggleModel,
     toggleMfYear,
+    locations,
+    toggleLocation,
   } = useDashboardData(fetchDataFile);
 
   useEffect(() => {
@@ -79,6 +85,8 @@ function PasscodeDashboard() {
       onToggleStockStatus={toggleStockStatus}
       onToggleModel={toggleModel}
       onToggleMfYear={toggleMfYear}
+      locations={locations}
+      onToggleLocation={toggleLocation}
       now={now}
       onRefresh={load}
       showLiveBadge={isRealtimeConfigured}
@@ -102,6 +110,8 @@ function MsalDashboard() {
     toggleStockStatus,
     toggleModel,
     toggleMfYear,
+    locations,
+    toggleLocation,
   } = useDashboardData(fetchLiveDataFile);
 
   // On mount: initialize MSAL, process any pending redirect response (the
@@ -141,6 +151,8 @@ function MsalDashboard() {
       onToggleStockStatus={toggleStockStatus}
       onToggleModel={toggleModel}
       onToggleMfYear={toggleMfYear}
+      locations={locations}
+      onToggleLocation={toggleLocation}
       now={now}
       onRefresh={load}
       showLiveBadge
@@ -170,6 +182,7 @@ function useDashboardData(fetcher: () => ReturnType<typeof fetchDataFile>) {
   const [state, setState] = useState<LoadState>({ status: 'loading' });
   const [filters, setFilters] = useState<FilterState>(makeEmptyFilterState());
   const [now, setNow] = useState(Date.now());
+  const [locations, setLocations] = useState<Set<string>>(() => new Set(DEFAULT_SELECTED_LOCATIONS));
   const stateRef = useRef(state);
   stateRef.current = state;
 
@@ -231,6 +244,21 @@ function useDashboardData(fetcher: () => ReturnType<typeof fetchDataFile>) {
   const toggleModel = (value: string) => toggleColumnFilter('model', value);
   const toggleMfYear = (value: string) => toggleColumnFilter('mfYear', value);
 
+  // Location behaves like a filter: each is an independent toggle (both on =
+  // combined stock), but never allow an empty selection.
+  function toggleLocation(name: string) {
+    setLocations((prev) => {
+      const next = new Set(prev);
+      if (next.has(name)) {
+        if (next.size === 1) return prev;
+        next.delete(name);
+      } else {
+        next.add(name);
+      }
+      return next;
+    });
+  }
+
   return {
     state,
     filters,
@@ -243,6 +271,8 @@ function useDashboardData(fetcher: () => ReturnType<typeof fetchDataFile>) {
     toggleStockStatus,
     toggleModel,
     toggleMfYear,
+    locations,
+    toggleLocation,
   };
 }
 
@@ -255,6 +285,8 @@ function Dashboard({
   onToggleStockStatus,
   onToggleModel,
   onToggleMfYear,
+  locations,
+  onToggleLocation,
   now,
   onRefresh,
   showLiveBadge,
@@ -269,12 +301,22 @@ function Dashboard({
   onToggleStockStatus: (status: string) => void;
   onToggleModel: (value: string) => void;
   onToggleMfYear: (value: string) => void;
+  locations: Set<string>;
+  onToggleLocation: (name: string) => void;
   now: number;
   onRefresh: () => void;
   showLiveBadge: boolean;
   account?: { name?: string; username?: string } | null;
   onSignOut?: () => void;
 }) {
+  const allRows = state.status === 'ready' ? state.data.rows : EMPTY_ROWS;
+  // Everything below (KPIs, filters, table) works on the selected locations only.
+  const rows = useMemo(
+    () => allRows.filter((r) => locations.has(r.location ?? DEFAULT_LOCATION)),
+    [allRows, locations],
+  );
+  const locationErrors = state.status === 'ready' ? state.data.locationErrors : undefined;
+
   return (
     <div className="min-h-screen pb-12">
       <Header
@@ -292,9 +334,24 @@ function Dashboard({
         {state.status === 'error' && <ErrorState message={state.message} onRetry={onRefresh} />}
         {state.status === 'ready' && (
           <>
+            <LocationSwitcher
+              rows={allRows}
+              selected={locations}
+              onToggle={onToggleLocation}
+              errors={locationErrors}
+            />
+            {locationErrors && (
+              <div className="rounded-md border border-signal-amber/40 bg-signal-amber/10 px-3 py-2 text-xs text-text-secondary">
+                {Object.entries(locationErrors).map(([name, msg]) => (
+                  <p key={name}>
+                    <span className="text-signal-amber font-semibold">{name}</span> data couldn't be loaded: {msg}
+                  </p>
+                ))}
+              </div>
+            )}
             <div className="glass-panel rounded-lg p-3 flex flex-col gap-3">
               <KpiRow
-                rows={state.data.rows}
+                rows={rows}
                 filters={filters}
                 field="ctdmsStatus"
                 selected={filters.ctdmsStatus}
@@ -303,7 +360,7 @@ function Dashboard({
                 sectionLabel="CTDMS Status"
               />
               <KpiRow
-                rows={state.data.rows}
+                rows={rows}
                 filters={filters}
                 field="customerStatus"
                 selected={filters.customerStatus}
@@ -312,7 +369,7 @@ function Dashboard({
                 sectionLabel="Customer Status"
               />
               <KpiRow
-                rows={state.data.rows}
+                rows={rows}
                 filters={filters}
                 field="stockStatus"
                 selected={filters.stockStatus}
@@ -321,7 +378,7 @@ function Dashboard({
                 sectionLabel="Stock Status"
               />
               <KpiRow
-                rows={state.data.rows}
+                rows={rows}
                 filters={filters}
                 field="model"
                 selected={filters.columnFilters.model ? new Set([filters.columnFilters.model]) : EMPTY_SET}
@@ -330,7 +387,7 @@ function Dashboard({
                 sectionLabel="Model"
               />
               <KpiRow
-                rows={state.data.rows}
+                rows={rows}
                 filters={filters}
                 field="mfYear"
                 selected={filters.columnFilters.mfYear ? new Set([filters.columnFilters.mfYear]) : EMPTY_SET}
@@ -339,8 +396,8 @@ function Dashboard({
                 sectionLabel="MF. Year"
               />
             </div>
-            <FilterPanel rows={state.data.rows} filters={filters} onChange={onFiltersChange} />
-            <VehicleTable allRows={state.data.rows} filters={filters} onFiltersChange={onFiltersChange} />
+            <FilterPanel rows={rows} filters={filters} onChange={onFiltersChange} />
+            <VehicleTable allRows={rows} showLocation={locations.size > 1} filters={filters} onFiltersChange={onFiltersChange} />
           </>
         )}
       </main>

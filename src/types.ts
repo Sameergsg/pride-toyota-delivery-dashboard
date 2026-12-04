@@ -32,11 +32,15 @@ export interface VehicleRow {
   rtoName: string | null;
   remarks: string | null;
   stockLocation: string | null;
+  /** Dealership this row came from (Bhiwani / Noida). Set by the loader, not a workbook column. */
+  location?: string;
 }
 
 export interface DataFile {
   generatedAt: string;
   rows: VehicleRow[];
+  /** Locations that failed to load this round (name → reason). Their last good rows are kept if any. */
+  locationErrors?: Record<string, string>;
 }
 
 export const DATE_FIELDS = [

@@ -39,6 +39,8 @@ jobs:
           VITE_AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
           VITE_AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
           VITE_SHAREPOINT_SHARE_URL: ${{ vars.SHAREPOINT_SHARE_URL }}
+          # Noida dealership's workbook (same layout as Bhiwani's).
+          VITE_SHAREPOINT_SHARE_URL_NOIDA: ${{ vars.SHAREPOINT_SHARE_URL_NOIDA }}
           # Secondary/optional real-time path — only set once
           # azure-function/ is deployed (see its README). Blank is fine:
           # the dashboard falls back to bundled data.json (~30-min
