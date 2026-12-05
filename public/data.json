@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T09:20:24.341Z",
+  "generatedAt": "2026-12-05T18:15:34.914Z",
   "rows": [
     {
       "srNo": null,
@@ -27617,13 +27617,13 @@
       "tlName": "LILADHAR",
       "soName": "LILADHAR",
       "customerName": "NARENDER KUMAR GOYAL",
-      "ctdmsStatus": "BND",
-      "customerStatus": "ALLOCATE",
-      "estDeliveryDate": "2026-12-05",
+      "ctdmsStatus": "INVOICE",
+      "customerStatus": "DELIVERED",
+      "estDeliveryDate": null,
       "ctdmsInvoice": "INV261000614",
       "dnDate": "2026-11-30",
       "deliveryDate": null,
-      "stockStatus": "PHYSICAL",
+      "stockStatus": "SOLD",
       "reference": null,
       "tfsPaymentDate": "1899-12-30",
       "exShowroom": "2147000",
