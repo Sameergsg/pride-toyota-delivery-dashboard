@@ -109,7 +109,7 @@ export async function getAccessToken(): Promise<string> {
     throw new Error('Not signed in.');
   }
 
-  const MAX_ATTEMPTS = 3;
+  const MAX_ATTEMPTS = 2;
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     try {
       const result = await app.acquireTokenSilent({ scopes: SCOPES, account });
@@ -121,9 +121,24 @@ export async function getAccessToken(): Promise<string> {
         throw new Error('Redirecting to sign in again…');
       }
       const code = (err as { errorCode?: string })?.errorCode;
-      if (code === 'timed_out' && attempt < MAX_ATTEMPTS) {
-        await sleep(attempt * 800);
-        continue;
+      if (code === 'timed_out') {
+        if (attempt < MAX_ATTEMPTS) {
+          await sleep(attempt * 800);
+          continue;
+        }
+        // Still timing out: silent renewal (a hidden iframe) is being blocked
+        // — typically third-party-cookie / tracking protection, or an expired
+        // 24h SPA refresh token. A full-page redirect doesn't use an iframe, so
+        // it works there; if the user is still signed in at Microsoft it
+        // bounces straight back without a prompt. Guarded so a persistently
+        // failing redirect can't loop: at most one automatic redirect per 2 min.
+        const KEY = 'ptd.msal.timeoutRedirectAt';
+        const last = Number(sessionStorage.getItem(KEY) || 0);
+        if (Date.now() - last > 120_000) {
+          sessionStorage.setItem(KEY, String(Date.now()));
+          await app.acquireTokenRedirect({ scopes: SCOPES, account });
+          throw new Error('Redirecting to sign in again…');
+        }
       }
       throw err;
     }
