@@ -41,6 +41,12 @@ export const HEADER_MAP = [
   ['stock location', 'stockLocation', false],
 ];
 
+// Known misspellings in the source workbooks, mapped to the canonical header
+// above. Kept separate from HEADER_MAP so its length (used for the
+// perfect-match early exit in worksheet detection) doesn't change.
+// "DELIVEREY DATE" is how both the Bhiwani and Noida sheets spell it.
+const HEADER_ALIASES = new Map([['deliverey date', 'delivery date']]);
+
 export function normalizeHeader(h) {
   return String(h ?? '')
     .replace(/\r\n|\r|\n/g, ' ')
@@ -98,7 +104,10 @@ export async function resolveDriveItem(token, shareUrl) {
 export function buildColumnMapping(headers) {
   // Map: source column index -> { key, isDate }
   const byNormalizedHeader = new Map(HEADER_MAP.map(([h, key, isDate]) => [h, { key, isDate }]));
-  return headers.map((h) => byNormalizedHeader.get(normalizeHeader(h)) ?? null);
+  return headers.map((h) => {
+    const n = normalizeHeader(h);
+    return byNormalizedHeader.get(HEADER_ALIASES.get(n) ?? n) ?? null;
+  });
 }
 
 // A workbook may have many tabs (reports, summaries, etc alongside the

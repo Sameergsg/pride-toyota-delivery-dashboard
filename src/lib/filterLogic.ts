@@ -11,16 +11,14 @@ export const EMPTY_RANGE: DateRangeFilter = { from: null, to: null };
 export const TABLE_COLUMNS = [
   { key: 'customerName', label: 'Customer Name', kind: 'text' as const },
   { key: 'chassis', label: 'Chassis', kind: 'text' as const },
-  { key: 'engNo', label: 'Eng No.', kind: 'text' as const },
+  { key: 'aging', label: 'Aging', kind: 'text' as const },
   { key: 'mfYear', label: 'MF. Year', kind: 'select' as const },
   { key: 'model', label: 'Model', kind: 'select' as const },
   { key: 'suffix', label: 'Suffix', kind: 'select' as const },
   { key: 'fuel', label: 'Fuel', kind: 'select' as const },
   { key: 'variant', label: 'Variant', kind: 'select' as const },
   { key: 'colour', label: 'Colour', kind: 'select' as const },
-  { key: 'intColour', label: 'Int. Colour', kind: 'select' as const },
   { key: 'soName', label: 'SO Name', kind: 'select' as const },
-  { key: 'tlName', label: 'TL Name', kind: 'select' as const },
   { key: 'exShowroom', label: 'Ex-Showroom', kind: 'text' as const },
 ] satisfies { key: keyof VehicleRow; label: string; kind: 'text' | 'select' }[];
 

@@ -75,18 +75,6 @@ export function FilterPanel({ filters, onChange }: Props) {
       {dateSectionOpen && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <DateRangeField
-            label="Invoice Date"
-            value={filters.dateRanges.invoiceDate}
-            onChange={(next) => onChange({ ...filters, dateRanges: { ...filters.dateRanges, invoiceDate: next } })}
-          />
-          <DateRangeField
-            label="EST Delivery Date"
-            value={filters.dateRanges.estDeliveryDate}
-            onChange={(next) =>
-              onChange({ ...filters, dateRanges: { ...filters.dateRanges, estDeliveryDate: next } })
-            }
-          />
-          <DateRangeField
             label="DN Date"
             value={filters.dateRanges.dnDate}
             onChange={(next) => onChange({ ...filters, dateRanges: { ...filters.dateRanges, dnDate: next } })}

@@ -80,7 +80,7 @@ export function VehicleTable({ allRows, showLocation = false, filters, onFilters
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full text-sm border-collapse min-w-[1220px]">
+        <table className="w-full text-sm border-collapse min-w-[1000px]">
           <thead>
             <tr className="border-b border-border-steel">
               {showLocation && (
@@ -122,7 +122,7 @@ export function VehicleTable({ allRows, showLocation = false, filters, onFilters
                   </td>
                 )}
                 {TABLE_COLUMNS.map((col) => {
-                  const isCode = col.key === 'chassis' || col.key === 'engNo';
+                  const isCode = col.key === 'chassis';
                   return (
                     <td
                       key={col.key}
