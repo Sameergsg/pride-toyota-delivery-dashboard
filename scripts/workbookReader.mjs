@@ -170,6 +170,67 @@ export async function findWorksheetAndTable(token, driveId, itemId) {
   return { worksheet: best };
 }
 
+// --- Business rules on top of the raw sheets --------------------------
+
+// ALL STOCK rows with these Customer Status values are no longer stock and
+// are left out of the dashboard entirely.
+const EXCLUDED_CUSTOMER_STATUSES = new Set(['DELIVERED', 'DEMO', 'TDRIVE']);
+
+export function isCurrentStock(row) {
+  return !EXCLUDED_CUSTOMER_STATUSES.has(String(row.customerStatus ?? '').trim().toUpperCase());
+}
+
+/**
+ * The separate MDDP sheet (incoming dispatch plan) has its own layout. Only
+ * rows whose STATUS is blank count; they join the stock list with Stock
+ * Status "MDDP". Returns [] if the sheet's headers aren't recognised.
+ */
+export function mddpRowsFromGrid(grid) {
+  const [headerRow = [], ...body] = grid;
+  const headers = headerRow.map(normalizeHeader);
+  // The sheet has both "Model" (a code) and "MODEL" (the name) — the name is the later one.
+  const modelCol = headers.lastIndexOf('model');
+  const statusCol = headers.indexOf('status');
+  if (modelCol < 0 || statusCol < 0) {
+    console.warn('⚠ MDDP sheet: MODEL/STATUS columns not found — MDDP rows skipped.');
+    return [];
+  }
+
+  const columns = [
+    ['model', modelCol],
+    ['suffix', headers.indexOf('suffix')],
+    ['variant', headers.indexOf('grade')],
+    ['fuel', headers.indexOf('fuel')],
+    ['colour', headers.indexOf('ext color')],
+    ['customerName', headers.indexOf('customer name')],
+    ['reference', headers.indexOf('ord. no.')],
+    ['remarks', headers.indexOf('additional/remove')],
+  ];
+  const cell = (row, c) => (c < 0 ? '' : String(row[c] ?? '').trim());
+
+  return body
+    .filter((row) => cell(row, statusCol) === '' && cell(row, modelCol) !== '')
+    .map((row) => {
+      const out = {};
+      for (const [, key] of HEADER_MAP) out[key] = null;
+      for (const [key, c] of columns) out[key] = cell(row, c) || null;
+      out.stockStatus = 'MDDP';
+      return out;
+    });
+}
+
+export async function readMddpRows(token, driveId, itemId) {
+  const url = `https://graph.microsoft.com/v1.0/drives/${driveId}/items/${itemId}/workbook/worksheets('MDDP')/usedRange(valuesOnly=true)?$select=text`;
+  try {
+    const range = await graphGet(token, url);
+    return mddpRowsFromGrid(range.text);
+  } catch (err) {
+    // A workbook without an MDDP sheet is fine; anything else is a real failure.
+    if (String(err.message).includes('failed (404)')) return [];
+    throw err;
+  }
+}
+
 export async function readViaTable(token, driveId, itemId, tableName) {
   const headerUrl = `https://graph.microsoft.com/v1.0/drives/${driveId}/items/${itemId}/workbook/tables/${encodeURIComponent(tableName)}/headerRowRange`;
   const bodyUrl = `https://graph.microsoft.com/v1.0/drives/${driveId}/items/${itemId}/workbook/tables/${encodeURIComponent(tableName)}/range?$select=values,text,numberFormat`;
@@ -247,6 +308,7 @@ export async function fetchWorkbookRows(token, shareUrl) {
     sourceName = `worksheet:${worksheet.name}`;
   }
 
-  const rows = rowsFromGrid(grid);
+  const stock = rowsFromGrid(grid).filter(isCurrentStock);
+  const rows = [...stock, ...(await readMddpRows(token, driveId, itemId))];
   return { rows, driveId, itemId, fileName: driveItem.name, sourceName };
 }
