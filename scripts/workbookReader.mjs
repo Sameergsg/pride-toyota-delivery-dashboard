@@ -181,10 +181,13 @@ export function isCurrentStock(row) {
 }
 
 /**
- * The separate MDDP sheet (incoming dispatch plan) has its own layout. Only
- * rows whose STATUS is blank count; they join the stock list with Stock
- * Status "MDDP". Returns [] if the sheet's headers aren't recognised.
+ * The separate MDDP sheet (incoming dispatch plan) has its own layout. Rows
+ * whose STATUS is BILLED or REMOVE are dropped; all others (blank, BOOKING,
+ * HOLD, …) join the stock list with Stock Status "MDDP". Returns [] if the
+ * sheet's headers aren't recognised.
  */
+const EXCLUDED_MDDP_STATUSES = new Set(['BILLED', 'REMOVE']);
+
 export function mddpRowsFromGrid(grid) {
   const [headerRow = [], ...body] = grid;
   const headers = headerRow.map(normalizeHeader);
@@ -209,7 +212,7 @@ export function mddpRowsFromGrid(grid) {
   const cell = (row, c) => (c < 0 ? '' : String(row[c] ?? '').trim());
 
   return body
-    .filter((row) => cell(row, statusCol) === '' && cell(row, modelCol) !== '')
+    .filter((row) => !EXCLUDED_MDDP_STATUSES.has(cell(row, statusCol).toUpperCase()) && cell(row, modelCol) !== '')
     .map((row) => {
       const out = {};
       for (const [, key] of HEADER_MAP) out[key] = null;
