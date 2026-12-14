@@ -174,7 +174,7 @@ export async function findWorksheetAndTable(token, driveId, itemId) {
 
 // ALL STOCK rows with these Customer Status values are no longer stock and
 // are left out of the dashboard entirely.
-const EXCLUDED_CUSTOMER_STATUSES = new Set(['DELIVERED', 'DEMO', 'TDRIVE']);
+const EXCLUDED_CUSTOMER_STATUSES = new Set(['DELIVERED', 'DEMO', 'TDRIVE', 'TRANSFERRED']);
 
 export function isCurrentStock(row) {
   return !EXCLUDED_CUSTOMER_STATUSES.has(String(row.customerStatus ?? '').trim().toUpperCase());

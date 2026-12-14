@@ -9,6 +9,8 @@ export const EMPTY_RANGE: DateRangeFilter = { from: null, to: null };
 
 /** Table columns, each with its own per-column filter/search control. */
 export const TABLE_COLUMNS = [
+  // First column (right after Location): is the vehicle PHYSICAL, TRANSIT or MDDP.
+  { key: 'stockStatus', label: 'Stock', kind: 'select' as const },
   { key: 'customerName', label: 'Customer Name', kind: 'text' as const },
   { key: 'chassis', label: 'Chassis', kind: 'text' as const },
   { key: 'aging', label: 'Aging', kind: 'text' as const },
