@@ -215,6 +215,8 @@ export function mddpRowsFromGrid(grid) {
       for (const [, key] of HEADER_MAP) out[key] = null;
       for (const [key, c] of columns) out[key] = cell(row, c) || null;
       out.stockStatus = 'MDDP';
+      // A named customer (column J) means the incoming vehicle is already allocated.
+      if (out.customerName) out.customerStatus = 'ALLOCATE';
       return out;
     });
 }
