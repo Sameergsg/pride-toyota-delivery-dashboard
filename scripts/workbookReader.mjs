@@ -224,6 +224,57 @@ export function mddpRowsFromGrid(grid) {
     });
 }
 
+/**
+ * Colour master: the "Color & Grade" sheet's COLOUR CODE / COLOUR NAME
+ * columns. Returns Map<NORMALISED NAME, string[] codes>. Read-only — the
+ * workbook is never modified. A name with two different codes (e.g. SILVER
+ * METALLIC) keeps both so the dashboard can show both rather than guess.
+ */
+export function colourMasterFromGrid(grid) {
+  const [headerRow = [], ...body] = grid;
+  const headers = headerRow.map(normalizeHeader);
+  const codeCol = headers.indexOf('colour code');
+  const nameCol = headers.indexOf('colour name');
+  const master = new Map();
+  if (codeCol < 0 || nameCol < 0) {
+    console.warn('⚠ "Color & Grade" sheet: COLOUR CODE/COLOUR NAME columns not found — no colour codes added.');
+    return master;
+  }
+  for (const row of body) {
+    const code = String(row[codeCol] ?? '').trim();
+    const key = normalizeColourName(row[nameCol]);
+    if (!code || !key) continue;
+    const codes = master.get(key) ?? [];
+    if (!codes.includes(code)) codes.push(code);
+    master.set(key, codes);
+  }
+  return master;
+}
+
+function normalizeColourName(v) {
+  return String(v ?? '').replace(/\s+/g, ' ').trim().toUpperCase();
+}
+
+/** "ATTITUDE BLACK" -> "ATTITUDE BLACK (218)". Colours not in the master are left as-is. */
+export function addColourCodes(rows, master) {
+  if (master.size === 0) return rows;
+  return rows.map((row) => {
+    const codes = row.colour ? master.get(normalizeColourName(row.colour)) : undefined;
+    return codes ? { ...row, colour: `${row.colour} (${codes.join('/')})` } : row;
+  });
+}
+
+export async function readColourMaster(token, driveId, itemId) {
+  const url = `https://graph.microsoft.com/v1.0/drives/${driveId}/items/${itemId}/workbook/worksheets('Color%20%26%20Grade')/usedRange(valuesOnly=true)?$select=text`;
+  try {
+    const range = await graphGet(token, url);
+    return colourMasterFromGrid(range.text);
+  } catch (err) {
+    if (String(err.message).includes('failed (404)')) return new Map(); // no such sheet — just no codes
+    throw err;
+  }
+}
+
 export async function readMddpRows(token, driveId, itemId) {
   const url = `https://graph.microsoft.com/v1.0/drives/${driveId}/items/${itemId}/workbook/worksheets('MDDP')/usedRange(valuesOnly=true)?$select=text`;
   try {
@@ -314,6 +365,10 @@ export async function fetchWorkbookRows(token, shareUrl) {
   }
 
   const stock = rowsFromGrid(grid).filter(isCurrentStock);
-  const rows = [...stock, ...(await readMddpRows(token, driveId, itemId))];
+  const [mddp, colourMaster] = await Promise.all([
+    readMddpRows(token, driveId, itemId),
+    readColourMaster(token, driveId, itemId),
+  ]);
+  const rows = addColourCodes([...stock, ...mddp], colourMaster);
   return { rows, driveId, itemId, fileName: driveItem.name, sourceName };
 }
