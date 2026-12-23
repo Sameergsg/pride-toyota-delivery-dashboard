@@ -45,7 +45,7 @@ export function AccessGate({ onUnlock }: { onUnlock: () => void }) {
             Pride Toyota
           </h1>
           <p className="text-[11px] text-text-muted uppercase tracking-[0.2em]">
-            Delivery &amp; Inventory Dashboard
+            Stock Dashboard
           </p>
         </div>
 

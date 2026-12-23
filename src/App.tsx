@@ -435,7 +435,7 @@ function Header({
           </div>
           <div>
             <h1 className="font-display text-base font-semibold text-text-primary tracking-wide leading-none uppercase">
-              Pride Toyota <span className="text-toyota-red">//</span> Delivery Dashboard
+              Pride Toyota <span className="text-toyota-red">//</span> Stock Dashboard
             </h1>
             <p className="text-[11px] text-text-muted mt-1 tracking-wide">Goyal Sons Automobiles Pvt. Ltd.</p>
           </div>
