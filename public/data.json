@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2027-01-01T10:36:09.308Z",
+  "generatedAt": "2027-01-01T18:38:58.215Z",
   "rows": [
     {
       "srNo": null,
@@ -1514,11 +1514,11 @@
       "variant": "E MT",
       "colour": "ENTICING SILVER (WBE)",
       "intColour": "2 TONE BLACK & BEIGE",
-      "tlName": null,
-      "soName": null,
-      "customerName": null,
+      "tlName": "CEO SIR",
+      "soName": "CEO SIR",
+      "customerName": "GURSEWAK SINGH",
       "ctdmsStatus": "FRESH",
-      "customerStatus": "FREE",
+      "customerStatus": "ALLOCATE",
       "estDeliveryDate": null,
       "ctdmsInvoice": null,
       "dnDate": null,
@@ -1758,7 +1758,7 @@
       "soName": "CEO SIR",
       "customerName": "HARMANDEEP",
       "ctdmsStatus": "FRESH",
-      "customerStatus": "HOLD",
+      "customerStatus": "ALLOCATE",
       "estDeliveryDate": null,
       "ctdmsInvoice": null,
       "dnDate": null,
